@@ -1,0 +1,14 @@
+---
+acl_tests:
+  - ip: "8.8.8.8"
+    protocol: tcp
+    port: 53
+  - ip: "1.1.1.1"
+    protocol: tcp
+    port: 443
+  - ip: "192.168.56.1"
+    protocol: tcp
+    port: 22
+  - ip: "10.0.0.1"
+    protocol: tcp
+    port: 3306

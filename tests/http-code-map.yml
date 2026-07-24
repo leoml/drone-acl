@@ -1,0 +1,10 @@
+---
+http_code_tests:
+  - url: "https://httpbin.org/status/200"
+    expected_code: 200
+  - url: "https://httpbin.org/status/404"
+    expected_code: 404
+  - url: "https://google.com"
+    expected_code: 301
+  - url: "https://1.1.1.1"
+    expected_code: 200

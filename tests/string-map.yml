@@ -1,0 +1,8 @@
+---
+string_tests:
+  - url: "https://httpbin.org/get"
+    expected_string: '"url"'
+  - url: "https://icanhazip.com"
+    expected_string: "."
+  - url: "https://example.com"
+    expected_string: "Example Domain"

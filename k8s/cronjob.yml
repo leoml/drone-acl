@@ -1,0 +1,35 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: drone-acl-scheduled
+  namespace: drone
+  labels:
+    app: drone-acl
+spec:
+  schedule: "0 */6 * * *"  # A cada 6 horas
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app: drone-acl
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: drone
+              image: drone-acl:latest
+              imagePullPolicy: Never
+              env:
+                - name: ACL_MAP_FILE
+                  value: "/drone/config/acl-map.yml"
+              volumeMounts:
+                - name: acl-config
+                  mountPath: /drone/config
+          volumes:
+            - name: acl-config
+              configMap:
+                name: acl-map

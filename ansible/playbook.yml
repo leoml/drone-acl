@@ -1,0 +1,91 @@
+---
+- name: Drone ACL Test
+  hosts: local
+  gather_facts: no
+  vars:
+    acl_map_file: "{{ lookup('env', 'ACL_MAP_FILE') | default('/drone/config/acl-map.yml', true) }}"
+    http_code_map_file: "{{ lookup('env', 'HTTP_CODE_MAP_FILE') | default('/drone/config/http-code-map.yml', true) }}"
+    string_map_file: "{{ lookup('env', 'STRING_MAP_FILE') | default('/drone/config/string-map.yml', true) }}"
+    timeout: 3
+
+  tasks:
+    # ============================================================
+    # ACL Tests
+    # ============================================================
+    - name: Load ACL test map
+      ansible.builtin.include_vars:
+        file: "{{ acl_map_file }}"
+      when: acl_tests is not defined
+
+    - name: Run ACL tests
+      ansible.builtin.wait_for:
+        host: "{{ item.ip }}"
+        port: "{{ item.port }}"
+        timeout: "{{ timeout }}"
+        state: started
+      register: acl_results
+      loop: "{{ acl_tests }}"
+      ignore_errors: yes
+
+    - name: Display ACL results
+      ansible.builtin.debug:
+        msg: "{{ (not item.failed) | ternary('OK', 'FAIL') }}  | {{ item.item.protocol }}  | {{ item.item.ip }}:{{ item.item.port }}"
+      loop: "{{ acl_results.results }}"
+      loop_control:
+        label: "{{ item.item.ip }}"
+
+    # ============================================================
+    # HTTP Code Tests
+    # ============================================================
+    - name: Load HTTP code test map
+      ansible.builtin.include_vars:
+        file: "{{ http_code_map_file }}"
+      when: http_code_tests is not defined
+
+    - name: Run HTTP code tests
+      ansible.builtin.uri:
+        url: "{{ item.url }}"
+        method: GET
+        timeout: "{{ timeout }}"
+        status_code: "{{ item.expected_code }}"
+      register: http_code_results
+      loop: "{{ http_code_tests }}"
+      ignore_errors: yes
+
+    - name: Display HTTP code results
+      ansible.builtin.debug:
+        msg: >-
+          {{ (not item.failed) | ternary('OK', 'FAIL') }}  |
+          http_code  | {{ item.item.url }}  |
+          expected={{ item.item.expected_code }} got={{ item.status | default('timeout') }}
+      loop: "{{ http_code_results.results }}"
+      loop_control:
+        label: "{{ item.item.url }}"
+
+    # ============================================================
+    # String Match Tests
+    # ============================================================
+    - name: Load string test map
+      ansible.builtin.include_vars:
+        file: "{{ string_map_file }}"
+      when: string_tests is not defined
+
+    - name: Run string tests
+      ansible.builtin.uri:
+        url: "{{ item.url }}"
+        method: GET
+        timeout: "{{ timeout }}"
+        return_content: yes
+      register: string_results
+      loop: "{{ string_tests }}"
+      ignore_errors: yes
+
+    - name: Display string results
+      ansible.builtin.debug:
+        msg: >-
+          {{ (item.item.expected_string in (item.content | default(''))) | ternary('OK', 'FAIL') }}  |
+          string  | {{ item.item.url }}  |
+          search="{{ item.item.expected_string }}"
+      loop: "{{ string_results.results }}"
+      loop_control:
+        label: "{{ item.item.url }}"

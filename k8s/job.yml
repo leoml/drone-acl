@@ -1,0 +1,42 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: drone-acl-test
+  namespace: drone
+  labels:
+    app: drone-acl
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 300
+  template:
+    metadata:
+      labels:
+        app: drone-acl
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: drone
+          image: drone-acl:latest
+          imagePullPolicy: Never
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "50m"
+            limits:
+              memory: "128Mi"
+              cpu: "200m"
+          env:
+            - name: ACL_MAP_FILE
+              value: "/drone/config/acl-map.yml"
+            - name: HTTP_CODE_MAP_FILE
+              value: "/drone/config/http-code-map.yml"
+            - name: STRING_MAP_FILE
+              value: "/drone/config/string-map.yml"
+          volumeMounts:
+            - name: acl-config
+              mountPath: /drone/config
+      volumes:
+        - name: acl-config
+          configMap:
+            name: acl-map
